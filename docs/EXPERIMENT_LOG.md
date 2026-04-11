@@ -27,6 +27,12 @@
 
 ## 記録
 
+### 2026-04-11（追記）
+
+- データ経路の確認: `tests/fixtures/wiki_sample.db` を `book_to_jsonl.py` で JSONL 化（2 行）、`train_sft.py --dry-run` で読み込み成功。
+- USI: `scripts/usi_engine.py --policy hf --base-model ... --adapter <train_sft の output_dir>` で Hugging Face + LoRA 方針を指定可能にした（`src/shogi_llm/usi/llm_policy.py`）。
+- 進め方の整理を `docs/WORKFLOW.md` に記載。開発は `feature/<概要>` ブランチ・細かい PR・試行は本ログに残す。
+
 ### 2026-04-11
 
 - プロジェクト名を `shogi-llm`、Python パッケージを `shogi_llm` に統一。`configs/train.yaml` で `llm_model_name` / `chat_template` / 学習マスク境界を設定可能にした。
