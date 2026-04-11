@@ -45,8 +45,8 @@ uv run python scripts/usi_engine.py
 
 - **作業の流れ（コマンド順）**: [`docs/WORKFLOW.md`](docs/WORKFLOW.md)
 - **依存関係**: `uv.lock` を常にコミットし、同じ `uv sync` で環境を再現する。
-- **試行の記録**: 実験内容は [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md) に追記する（コマンド・結果・次の一手を残す）。
-- **定跡**: 既定の取得元は [YaneuraOu releases の new_petabook](https://github.com/yaneurao/YaneuraOu/releases)（スクリプト内 `DEFAULT_BOOK_URL` 参照）。取得日やファイル名をログに書いておくと比較しやすい。
+- **試行の記録**: コマンド・結果・次の一手は **Pull Request** の説明やコメントに書く（[`docs/WORKFLOW.md`](docs/WORKFLOW.md) の「試行・再現性の記録」参照）。
+- **定跡**: 既定の取得元は [YaneuraOu releases の new_petabook](https://github.com/yaneurao/YaneuraOu/releases)（スクリプト内 `DEFAULT_BOOK_URL` 参照）。取得日やファイル名は PR やメモに残すと比較しやすい。
 
 ## よく使うコマンド（Just）
 
