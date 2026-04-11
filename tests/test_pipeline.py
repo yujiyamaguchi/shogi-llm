@@ -1,9 +1,52 @@
 import json
 from pathlib import Path
 
-from shogi_llm.book.pipeline import load_book_and_convert
+from cshogi import Board
+
+from shogi_llm.book.graph import (
+    apply_book_line_with_key,
+    index_blocks_by_position_key,
+    position_key,
+)
+from shogi_llm.book.parser import BookBlock, BookLine
+from shogi_llm.book.pipeline import bfs_shortest_paths, load_book_and_convert
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "wiki_sample.db"
+
+
+def test_merge_b0_b1_blocks_single_tree():
+    """同一盤面が SFEN 手数部だけ異なるとき、マージ後 BFS で 1 本の最短経路木になる。"""
+    s_b0 = Board().sfen().replace("b - 1", "b - 0")
+    s_b1 = Board().sfen()
+    assert position_key(s_b0) == position_key(s_b1)
+    line_hi = BookLine(
+        move="7g7f",
+        opponent_reply="none",
+        eval_value=10,
+        depth=0,
+        count=1,
+    )
+    line_lo = BookLine(
+        move="7g7f",
+        opponent_reply="none",
+        eval_value=5,
+        depth=0,
+        count=1,
+    )
+    bl0 = BookBlock(sfen=s_b0, lines=(line_lo,))
+    bl1 = BookBlock(sfen=s_b1, lines=(line_hi,))
+    merged = index_blocks_by_position_key([bl0, bl1])
+    assert len(merged) == 1
+    only = next(iter(merged.values()))
+    assert only.lines[0].eval_value == 10
+
+    path_to, _ = bfs_shortest_paths([bl0, bl1])
+    root_k = position_key(s_b1)
+    assert root_k in path_to
+    assert path_to[root_k] == []
+    child_k, _ = apply_book_line_with_key(s_b1, line_hi)
+    assert child_k in path_to
+    assert path_to[child_k] == ["7g7f"]
 
 
 def test_jsonl_shortest_best_line():
