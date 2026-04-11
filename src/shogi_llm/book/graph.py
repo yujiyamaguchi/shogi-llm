@@ -15,15 +15,32 @@ def startpos_sfen() -> str:
     return Board().sfen()
 
 
+def startpos_key() -> int:
+    return Board().zobrist_hash()
+
+
+def position_key(sfen_or_board: str | Board) -> int:
+    """局面キー（盤＋持ち駒＋手番）。SFEN の手数部の違いは無視される。"""
+    if isinstance(sfen_or_board, Board):
+        return sfen_or_board.zobrist_hash()
+    return Board(sfen_or_board).zobrist_hash()
+
+
+def apply_book_line_with_key(sfen: str, line: BookLine) -> tuple[int, str]:
+    """1 手だけ適用し、(子局面キー, 正規化した子 SFEN) を返す。"""
+    b = Board(sfen)
+    b.push_usi(line.move)
+    return b.zobrist_hash(), normalize_sfen(b.sfen())
+
+
 def apply_book_line(sfen: str, line: BookLine) -> str:
     """Apply the side-to-move's move only; return normalized child SFEN.
 
     Opponent reply in the book line is metadata (expected response / stats), not
     used to link ``sfen`` blocks — those blocks are typically sorted by SFEN.
     """
-    b = Board(sfen)
-    b.push_usi(line.move)
-    return normalize_sfen(b.sfen())
+    _, child = apply_book_line_with_key(sfen, line)
+    return child
 
 
 def is_legal_usi(sfen: str, usi_move: str) -> bool:
@@ -34,25 +51,43 @@ def is_legal_usi(sfen: str, usi_move: str) -> bool:
     return False
 
 
-def neighbors_from_block(block: BookBlock) -> list[tuple[str, tuple[str, ...]]]:
-    """Return list of (child_sfen, path_suffix) for each line in the block.
+def neighbors_from_block(block: BookBlock) -> list[tuple[int, tuple[str, ...]]]:
+    """Return list of (child_position_key, path_suffix) for each line in the block.
 
     path_suffix is USI moves appended to reach child from this node's position.
     """
-    out: list[tuple[str, tuple[str, ...]]] = []
+    out: list[tuple[int, tuple[str, ...]]] = []
     for line in block.lines:
         suffix = (line.move,)
-        child = apply_book_line(block.sfen, line)
-        out.append((child, suffix))
+        child_key, _ = apply_book_line_with_key(block.sfen, line)
+        out.append((child_key, suffix))
     return out
 
 
-def index_blocks_by_sfen(blocks: list[BookBlock]) -> dict[str, BookBlock]:
-    d: dict[str, BookBlock] = {}
+def index_blocks_by_position_key(blocks: list[BookBlock]) -> dict[int, BookBlock]:
+    """SFEN 文字列ではなく局面キーでブロックを束ねる。同一キーは行をマージする。
+
+    代表 SFEN はそのキーで最初に現れたブロックを ``normalize_sfen`` したもの。
+    同一 ``move`` の行が複数あれば ``eval_value`` が大きい方を残す。
+    """
+    groups: dict[int, list[BookBlock]] = {}
+    repr_sfen: dict[int, str] = {}
+
     for bl in blocks:
-        key = normalize_sfen(bl.sfen)
-        if key in d:
-            # Later block wins; log could be added
-            pass
-        d[key] = BookBlock(sfen=key, lines=bl.lines)
-    return d
+        k = position_key(bl.sfen)
+        if k not in groups:
+            groups[k] = []
+            repr_sfen[k] = normalize_sfen(bl.sfen)
+        groups[k].append(bl)
+
+    out: dict[int, BookBlock] = {}
+    for k, bls in groups.items():
+        by_move: dict[str, BookLine] = {}
+        for bl in bls:
+            for line in bl.lines:
+                prev = by_move.get(line.move)
+                if prev is None or line.eval_value > prev.eval_value:
+                    by_move[line.move] = line
+        merged_lines = tuple(sorted(by_move.values(), key=lambda ln: ln.move))
+        out[k] = BookBlock(sfen=repr_sfen[k], lines=merged_lines)
+    return out

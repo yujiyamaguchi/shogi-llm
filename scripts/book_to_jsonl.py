@@ -32,12 +32,20 @@ def main() -> None:
         action="store_true",
         help="各局面の先頭行だけでなく、ブロック内の全行を出力する",
     )
+    ap.add_argument(
+        "--log-every-blocks",
+        type=int,
+        default=None,
+        metavar="N",
+        help="パース進捗ログを N ブロックごとに出す（未指定時はライブラリ既定）",
+    )
     args = ap.parse_args()
 
     recs = load_book_and_convert(
         args.book,
         only_best_line=not args.all_lines,
         policy=args.policy,
+        parse_log_every_blocks=args.log_every_blocks,
     )
     write_jsonl(args.output, recs)
     print(f"{len(recs)} 件を {args.output.resolve()} に書き出しました")
