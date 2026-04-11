@@ -1,0 +1,51 @@
+[project]
+name = "shogi-llm"
+version = "0.1.0"
+description = "やねうら王定跡から JSONL を生成し、Unsloth で LLM をファインチューン、USI アダプタ"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "cshogi>=0.8.0",
+    "pyyaml>=6.0.2",
+    "datasets>=3.0.0",
+    "py7zr>=0.22.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+]
+# train 追加で torch 等を引く。GPU 環境では Unsloth 公式に従い torch を合わせること。
+train = [
+    "unsloth>=2025.2.0",
+    "trl>=0.15.0",
+    "transformers>=4.51.0",
+    "accelerate>=1.4.0",
+    "peft>=0.14.0",
+    "sentencepiece>=0.2.0",
+    "protobuf>=5.0.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shogi_llm"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/shogi_llm", "tests", "scripts", "configs"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
