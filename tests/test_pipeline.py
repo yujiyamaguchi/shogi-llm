@@ -14,6 +14,30 @@ from shogi_llm.book.pipeline import bfs_shortest_paths, load_book_and_convert
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "wiki_sample.db"
 
 
+def test_merge_preserves_file_order_of_moves():
+    """やねうら王の「先頭行が本命」に合わせ、同一ブロック内の行順を維持する。"""
+    s = Board().sfen()
+    first = BookLine(
+        move="2g2f",
+        opponent_reply="none",
+        eval_value=1,
+        depth=0,
+        count=0,
+    )
+    second = BookLine(
+        move="1g1f",
+        opponent_reply="none",
+        eval_value=2,
+        depth=0,
+        count=0,
+    )
+    bl = BookBlock(sfen=s, lines=(first, second))
+    merged = index_blocks_by_position_key([bl])
+    k = position_key(s)
+    lines = merged[k].lines
+    assert [ln.move for ln in lines] == ["2g2f", "1g1f"]
+
+
 def test_merge_b0_b1_blocks_single_tree():
     """同一盤面が SFEN 手数部だけ異なるとき、マージ後 BFS で 1 本の最短経路木になる。"""
     s_b0 = Board().sfen().replace("b - 1", "b - 0")
