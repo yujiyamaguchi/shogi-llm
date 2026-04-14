@@ -69,6 +69,10 @@ def index_blocks_by_position_key(blocks: list[BookBlock]) -> dict[int, BookBlock
 
     代表 SFEN はそのキーで最初に現れたブロックを ``normalize_sfen`` したもの。
     同一 ``move`` の行が複数あれば ``eval_value`` が大きい方を残す。
+
+    行の並びは **パース順**（ファイルで先に現れたブロック → ブロック内の上から順）。
+    やねうら王の定跡では「先頭行が最善候補」とされるため、
+    ``only_best_line`` で先頭1手を使う場合はこの順序が意味を持つ。
     """
     groups: dict[int, list[BookBlock]] = {}
     repr_sfen: dict[int, str] = {}
@@ -83,11 +87,15 @@ def index_blocks_by_position_key(blocks: list[BookBlock]) -> dict[int, BookBlock
     out: dict[int, BookBlock] = {}
     for k, bls in groups.items():
         by_move: dict[str, BookLine] = {}
+        move_order: list[str] = []
         for bl in bls:
             for line in bl.lines:
                 prev = by_move.get(line.move)
-                if prev is None or line.eval_value > prev.eval_value:
+                if prev is None:
                     by_move[line.move] = line
-        merged_lines = tuple(sorted(by_move.values(), key=lambda ln: ln.move))
+                    move_order.append(line.move)
+                elif line.eval_value > prev.eval_value:
+                    by_move[line.move] = line
+        merged_lines = tuple(by_move[m] for m in move_order)
         out[k] = BookBlock(sfen=repr_sfen[k], lines=merged_lines)
     return out
