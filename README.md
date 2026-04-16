@@ -1,6 +1,8 @@
 # shogi-llm
 
-やねうら王形式の定跡テキストを解析し、USI 手列と次の一手を JSONL に変換して **任意の LLM**（現状は Unsloth + Hugging Face 上の重みを想定）をファインチューンし、USI エンジンとして ShogiGUI から利用できるようにするためのプロジェクトです。
+公開された将棋の指し手データをもとに学習用 JSONL を作成し、**任意の LLM**（現状は Unsloth + Hugging Face 上の重みを想定）をファインチューンして、USI エンジンとして ShogiGUI から利用できるようにするためのプロジェクトです。
+
+学習データの作り方としては、大きく **やねうら王形式の定跡テキストを利用する方法** と **floodgate の CSA 棋譜を利用する方法** の 2 通りを想定しています。
 
 **スタック**: パッケージ管理は **uv**（`uv.lock` で固定）、将棋ロジックは **cshogi**、学習は **Unsloth**（CUDA 必須）。
 
@@ -23,16 +25,28 @@ uv run python scripts/download_book.py
 uv run python scripts/download_book.py "https://..."
 ```
 
-### JSONL 変換
+### JSONL 変換（定跡 .db から）
 
 ```bash
 uv run python scripts/book_to_jsonl.py data/raw/.../book.db -o data/processed/book.jsonl
+```
+
+### floodgate CSA の取得と JSONL 変換
+
+```bash
+# 2019年アーカイブを取得（再現用ベースライン）
+uv run shogi-util download-floodgate --start 2019 --end 2019 --output data/raw/floodgate_csa
+
+# レート条件でフィルタして JSONL 化（既定: --min-rating 3800）
+uv run python scripts/csa_to_jsonl.py data/raw/floodgate_csa/2019 -o data/processed/floodgate_2019_r3800.jsonl --min-rating 3800
 ```
 
 ### 学習
 
 - 設定: [`configs/train.yaml`](configs/train.yaml)（`llm_model_name`、`chat_template`、LoRA、学習率など）
 - GPU 上でスモーク: `uv run python scripts/train_sft.py --config configs/train.yaml --smoke`
+- 短時間試行: `uv run python scripts/train_sft.py --config configs/train_dev.yaml`
+- 本番学習: `uv run python scripts/train_sft.py --config configs/train.yaml`
 - 設定とデータだけ確認（GPU 不要）: `uv run python scripts/train_sft.py --dry-run`
 
 ### USI（モック）

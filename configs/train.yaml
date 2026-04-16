@@ -1,8 +1,10 @@
 # Unsloth SFT — RTX 5090 32GB 向けに batch / seq を調整すること。
 # OOM 時: max_seq_length を下げる → load_in_4bit: true + load_in_fp8: false → 勾配累積 等
-llm_model_name: "unsloth/gemma-4-31B-it"
-dataset_path: "data/processed/book.jsonl"
-output_dir: "outputs/llm-lora-book"
+# BF16 原版は 1 シャード約 50GB の mmap が必要で RAM 不足になりやすい。QLoRA では HF 上の
+# 事前 4bit 版を指定する（学習時も load_in_4bit: true のまま）。
+llm_model_name: "unsloth/gemma-4-31B-it-unsloth-bnb-4bit"
+dataset_path: "data/processed/floodgate_2019_r3800.jsonl"
+output_dir: "outputs/llm-lora-floodgate-2019"
 
 # Unsloth が定義するチャットテンプレート ID（利用モデルに合わせて変更）
 chat_template: "gemma-4"
@@ -10,10 +12,10 @@ chat_template: "gemma-4"
 train_instruction_part: "<|turn>user\n"
 train_response_part: "<|turn>model\n"
 
-max_seq_length: 512
-load_in_4bit: false
+max_seq_length: 384
+load_in_4bit: true
 load_in_16bit: false
-load_in_fp8: true
+load_in_fp8: false
 
 lora_r: 32
 lora_alpha: 64
@@ -21,10 +23,11 @@ learning_rate: 1.5e-4
 num_train_epochs: 2
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 8
-warmup_ratio: 0.03
+warmup_steps: 100
 max_grad_norm: 1.0
 logging_steps: 5
 save_steps: 200
 
 # スモーク: uv run python scripts/train_sft.py --config configs/train.yaml --smoke
 smoke_max_steps: 5
+dataset_num_proc: 2
