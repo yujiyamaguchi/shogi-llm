@@ -4,12 +4,13 @@ version = "0.1.0"
 description = "やねうら王定跡から JSONL を生成し、Unsloth で LLM をファインチューン、USI アダプタ"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "cshogi>=0.8.0",
     "pyyaml>=6.0.2",
     "datasets>=3.0.0",
     "py7zr>=0.22.0",
+    "shogi-util",
 ]
 
 [project.optional-dependencies]
@@ -49,3 +50,6 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.uv.sources]
+shogi-util = { git = "https://github.com/yujiyamaguchi/shogi-util.git" }
