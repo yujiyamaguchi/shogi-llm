@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from shogi_llm.usi.engine import run_usi_loop
 
@@ -39,6 +40,23 @@ def main() -> None:
         default=64,
         help="policy=hf の生成トークン上限",
     )
+    p.add_argument(
+        "--no-hf-info",
+        action="store_true",
+        help="policy=hf のとき USI info string（生出力抜粋・候補・フォールバック理由）を出さない",
+    )
+    p.add_argument(
+        "--hf-raw-max",
+        type=int,
+        default=800,
+        help="policy=hf の info string に載せる生出力の最大文字数（超えたら省略）",
+    )
+    p.add_argument(
+        "--hf-log-file",
+        type=Path,
+        default=None,
+        help="policy=hf のときモデル生成全文を追記するログファイル（WSL 内パス）",
+    )
     args = p.parse_args()
 
     policy = None
@@ -52,6 +70,9 @@ def main() -> None:
             args.adapter,
             chat_template=args.chat_template,
             max_new_tokens=args.max_new_tokens,
+            hf_debug=not args.no_hf_info,
+            hf_raw_max_chars=args.hf_raw_max,
+            hf_log_file=args.hf_log_file,
         )
         if args.name == "ShogiLLM-Mock":
             args.name = "ShogiLLM-HF"

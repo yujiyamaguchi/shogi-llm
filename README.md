@@ -55,6 +55,25 @@ uv run python scripts/csa_to_jsonl.py data/raw/floodgate_csa/2019 -o data/proces
 uv run python scripts/usi_engine.py
 ```
 
+### USI（学習済みモデル）
+
+```bash
+uv run python scripts/usi_engine.py \
+  --policy hf \
+  --base-model unsloth/gemma-4-31B-it-unsloth-bnb-4bit \
+  --adapter outputs/llm-lora-floodgate-2019-dev
+```
+
+`--adapter` には `train_sft.py` の `output_dir` を渡します。内部の `lora_adapter/` と
+`tokenizer/` を読みます。まずはターミナルで `usi` / `isready` / `position startpos moves 7g7f`
+/ `go` を順に送って `bestmove` が返ることを確認し、その後 ShogiGUI などの USI 対応 GUI から
+同じコマンドラインで起動して対戦テストします。
+
+`policy=hf` の既定では、各 `go` のあと **モデル生成テキストの抜粋・抽出候補・採用／フォールバック理由**を
+`info string` で出します（長い行は分割）。不要なら `--no-hf-info`、ログに残すなら
+`--hf-log-file logs/usi_hf.log` など。ログには **ターミナルと同じ `info string` 行**に加え、
+`model_output_raw` として **省略なしの生成全文**が続きます。
+
 ## 再現性
 
 - **作業の流れ（コマンド順）**: [`docs/WORKFLOW.md`](docs/WORKFLOW.md)
